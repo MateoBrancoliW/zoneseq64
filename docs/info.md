@@ -1,6 +1,6 @@
 ## How it works
 
-Four identical pin engines run small programs (32 instructions of 16 bits each; set `AW = 6` in `project.v` for 64). A host loads them over SPI. Any engine pin can drive any of 15 output pads, with optional inversion or open-drain, and any engine can read any input pad.
+Four identical pin engines run small programs (64 instructions of 16 bits each; set `AW = 5` in `project.v` for 32). A host loads them over SPI. Any engine pin can drive any of 15 output pads, with optional inversion or open-drain, and any engine can read any input pad.
 
 Every instruction takes one clock plus 0 to 31 half-clock **ticks** of delay. One tick is 8.33 ns at 60 MHz. A phase bit carries the odd tick, so delays add up exactly and output edges can fall on either clock edge. The output stage changes one flip-flop per edge, so it does not glitch by construction. Every output, including pin directions, appears two clocks after its instruction starts.
 

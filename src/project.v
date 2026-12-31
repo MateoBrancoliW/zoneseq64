@@ -12,7 +12,7 @@ module tt_um_mateobrancoliw_zoneseq64 (
     output wire [7:0] uio_oe,
     input  wire       ena, clk, rst_n
 );
-  localparam AW = 5;   // program address bits: 6 = 64 instructions, 5 = 32 (saves about 17% of the slot)
+  localparam AW = 6;   // program address bits: 6 = 64 instructions, 5 = 32 (saves about 17% of the slot)
   // ---- input synchronisers ----
   reg [15:0] s1, s2;
   always @(posedge clk or negedge rst_n)
