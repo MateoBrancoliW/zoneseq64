@@ -28,7 +28,7 @@ PDK_LIBS_REF = $(PDK_ROOT)/$(PDK)/libs.ref
 VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_io/verilog/$(PDK_CELL_PREFIX)_io.v
 # Newer PDK versions ship the UDP (user-defined primitive) models in a separate file
 VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_udp.v)
-# Icarus leaves the delayed_* nets of the cell models undriven, so every flop reads X.
+# The delayed_* nets of the cell models make every flop read X in Icarus (see tools/patch_cells.py).
 # Use a copy that ties them to their inputs (zero-delay simulation only).
 STDCELL_V = $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
 $(shell python3 $(PWD)/../tools/patch_cells.py $(STDCELL_V) $(PWD)/stdcell_patched.v)
