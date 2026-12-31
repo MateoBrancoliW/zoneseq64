@@ -12,6 +12,10 @@ module tt_um_mateobrancoliw_zoneseq64 (
     output wire [7:0] uio_oe,
     input  wire       ena, clk, rst_n
 );
+  // One hand-placed inverter makes the falling-edge clock (see clk_inv below).
+  wire clk_n;
+  clk_inv ckinv (.a(clk), .y(clk_n));
+
   localparam AW = 6;   // program address bits: 6 = 64 instructions, 5 = 32 (saves about 17% of the slot)
   // ---- input synchronisers ----
   reg [15:0] s1, s2;
@@ -65,7 +69,7 @@ module tt_um_mateobrancoliw_zoneseq64 (
   // ---- photon and zone unit ----
   wire [15:0] zop; wire [3:0] zop_v; wire [23:0] zval; wire [7:0] wcount, trim, ph_rd;
   wire [7:0] special;
-  photon ph (.clk(clk),.rst_n(rst_n),.spad(ui_in[6:5]),.zop(zop),.zop_v(zop_v),.zval(zval),
+  photon ph (.clk(clk),.clk_n(clk_n),.rst_n(rst_n),.spad(ui_in[6:5]),.zop(zop),.zop_v(zop_v),.zval(zval),
     .wcount(wcount),.trim(trim),.special(special),
     .clr(wr && sp==3'd3 && addr[4] && addr[0]),.wr_pat(wr && sp==3'd6),.wr_trim(wr && sp==3'd7),
     .rd_first(rd_first && sp==3'd5),.tagsp(sp==3'd5),.addr(addr),.din(rxb),.rd(ph_rd));
@@ -75,7 +79,12 @@ module tt_um_mateobrancoliw_zoneseq64 (
     reg [15:0] imem [0:(1<<AW)-1];
     reg [15:0] p0,p1; reg [7:0] insel, init; reg [5:0] wt, wb;
     wire sel = wr && es==g;
-    always @(posedge clk) if (sel && sp==3'd0) begin
+    // Every flop has a reset: the library has no plain flop, so a memory bit without
+    // one costs an extra tie cell, about 4% of the slot in all.
+    integer j;
+    always @(posedge clk or negedge rst_n)
+    if (!rst_n) for (j=0;j<(1<<AW);j=j+1) imem[j] <= 16'd0;
+    else if (sel && sp==3'd0) begin
       if (addr[0]) imem[addr[AW:1]][15:8] <= rxb; else imem[addr[AW:1]][7:0] <= rxb;
     end
     always @(posedge clk or negedge rst_n)
@@ -90,7 +99,9 @@ module tt_um_mateobrancoliw_zoneseq64 (
     wire tx_pop, rx_push, hlt; wire [7:0] rxd;
     wire twr = sel && sp==3'd1 && !tx_full;
     wire rpop = rd_first && sp==3'd1 && es==g && rx_ne;
-    always @(posedge clk) begin
+    always @(posedge clk or negedge rst_n)
+    if (!rst_n) for (j=0;j<4;j=j+1) begin tf[j] <= 8'd0; rf[j] <= 8'd0; end
+    else begin
       if (twr) tf[tw[1:0]] <= rxb;
       if (rx_push && !rx_full) rf[rw_[1:0]] <= rxd;
     end
@@ -135,12 +146,12 @@ module tt_um_mateobrancoliw_zoneseq64 (
     if (g==0) begin : none
       assign v[g] = 1'b0; assign o[g] = 1'b0;
     end else begin : used
-      ddr_out uv (.clk(clk),.rst_n(rst_n),.a(en & ~od & ra),.b(en & ~od & rb),.q(v[g]));
+      ddr_out uv (.clk(clk),.clk_n(clk_n),.rst_n(rst_n),.a(en & ~od & ra),.b(en & ~od & rb),.q(v[g]));
       if (g<8) begin : fixed
         assign o[g] = 1'b0;
       end else begin : bidir
         wire dr = sx | eo[cf[3:2]][cf[1:0]];
-        ddr_out uo (.clk(clk),.rst_n(rst_n),.a(en & (od ? ~ra : dr)),.b(en & (od ? ~rb : dr)),.q(o[g]));
+        ddr_out uo (.clk(clk),.clk_n(clk_n),.rst_n(rst_n),.a(en & (od ? ~ra : dr)),.b(en & (od ? ~rb : dr)),.q(o[g]));
       end
     end
   end endgenerate
@@ -152,10 +163,21 @@ endmodule
 
 /* Both-edge output. a is shown in the first half of the clock, b in the second.
  * q = p ^ n and only one of the two flops changes per edge, so q never glitches. */
-module ddr_out (input wire clk, rst_n, a, b, output wire q);
+module ddr_out (input wire clk, clk_n, rst_n, a, b, output wire q);
   reg p, n, bq;
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin p <= 0; bq <= 0; end else begin p <= a ^ n; bq <= b; end
-  always @(negedge clk or negedge rst_n) if (!rst_n) n <= 0; else n <= bq ^ p;
+  always @(posedge clk_n or negedge rst_n) if (!rst_n) n <= 0; else n <= bq ^ p;
   assign q = p ^ n;
+endmodule
+
+/* Clock inverter for the falling-edge flops. Written as plain logic, synthesis
+ * hung a chain of weak buffers on it: 1.4 ns of extra clock delay in the slow
+ * corner, which failed timing and would have shifted every half-clock edge. */
+module clk_inv (input wire a, output wire y);
+`ifdef __librelane__
+  (* keep *) sg13cmos5l_inv_4 u (.A(a), .Y(y));
+`else
+  assign y = ~a;
+`endif
 endmodule

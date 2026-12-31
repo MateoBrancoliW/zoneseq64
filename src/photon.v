@@ -11,7 +11,7 @@
  */
 `default_nettype none
 module photon (
-    input  wire        clk, rst_n,
+    input  wire        clk, clk_n, rst_n,
     input  wire [1:0]  spad,
     input  wire [15:0] zop, input wire [3:0] zop_v, input wire [23:0] zval,
     output reg  [7:0]  wcount,
@@ -33,7 +33,7 @@ module photon (
   always @(posedge spad[0] or negedge rst_n) if (!rst_n) ta <= 0; else ta <= ~ta;
   always @(posedge spad[1] or negedge rst_n) if (!rst_n) tb <= 0; else tb <= ~tb;
   reg [1:0] p0,p1,p2,n0,n1,n2,n3;
-  always @(negedge clk or negedge rst_n) if (!rst_n) n0 <= 0; else n0 <= {tb,ta};
+  always @(posedge clk_n or negedge rst_n) if (!rst_n) n0 <= 0; else n0 <= {tb,ta};
   always @(posedge clk or negedge rst_n)
     if (!rst_n) {p0,p1,p2,n1,n2,n3} <= 0;
     else begin p0<={tb,ta}; p1<=p0; p2<=p1; n1<=n0; n2<=n1; n3<=n2; end
@@ -62,7 +62,10 @@ module photon (
   // ---- 64 totals; a valid bit per zone makes clearing instant ----
   reg [15:0] cnt [0:63]; reg [63:0] val;
   wire [15:0] cur = val[gz] ? cnt[gz] : 16'd0;
-  always @(posedge clk) if (hits!=0) cnt[gz] <= cur + {13'd0,hits};
+  integer j;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) for (j=0;j<64;j=j+1) cnt[j] <= 16'd0;
+    else if (hits!=0) cnt[gz] <= cur + {13'd0,hits};
   always @(posedge clk or negedge rst_n)
     if (!rst_n) val<=0; else if (clr) val<=0; else if (hits!=0) val[gz]<=1'b1;
 
@@ -75,12 +78,16 @@ module photon (
 
   // ---- per-zone timing trim, signed ticks ----
   reg [7:0] tm [0:63];
-  always @(posedge clk) if (wr_trim) tm[addr[5:0]] <= din;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) for (j=0;j<64;j=j+1) tm[j] <= 8'd0;
+    else if (wr_trim) tm[addr[5:0]] <= din;
   assign trim = tm[z];
 
   // ---- zone select loader: 4 lanes of 16 bits ----
   reg [7:0] pat [0:31];
-  always @(posedge clk) if (wr_pat) pat[addr[4:0]] <= din;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) for (j=0;j<32;j=j+1) pat[j] <= 8'd0;
+    else if (wr_pat) pat[addr[4:0]] <= din;
   reg busy, hot, sck; reg [1:0] ps; reg [3:0] k; reg [5:0] zl; reg [3:0] d; reg d_ok;
   wire start = o[3] | (|o[7:4]);
   wire [3:0] nb4;
@@ -123,7 +130,10 @@ module tagfifo (
   reg [16:0] m [0:7]; reg [3:0] w, r;
   assign ne = w!=r; assign dout = ne ? m[r[2:0]] : 17'd0;
   wire full = (w-r)==4'd8;
-  always @(posedge clk) if (push && !full) m[w[2:0]] <= din;
+  integer j;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) for (j=0;j<8;j=j+1) m[j] <= 17'd0;
+    else if (push && !full) m[w[2:0]] <= din;
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin w<=0; r<=0; ovf<=0; end
     else if (clr) begin w<=0; r<=0; ovf<=0; end
