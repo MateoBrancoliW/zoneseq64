@@ -32,11 +32,11 @@ module tt_um_mateobrancoliw_zoneseq64 (
   wire wr = byte_done && stage==2'd2 && cmd[7];
   wire [2:0] sp = cmd[6:4]; wire [1:0] es = cmd[1:0];
   wire rd_first = rise && bitn==0 && stage==2'd2 && !cmd[7];
-  reg load; reg [7:0] rdata;
+  reg load, load2; reg [7:0] rdata;   // load2: one clock later, when the zone totals are ready
   always @(posedge clk or negedge rst_n)
-    if (!rst_n) begin sck_d<=0; bitn<=0; stage<=0; sh<=0; cmd<=0; addr<=0; so<=0; load<=0; end
+    if (!rst_n) begin sck_d<=0; bitn<=0; stage<=0; sh<=0; cmd<=0; addr<=0; so<=0; load<=0; load2<=0; end
     else begin
-      sck_d <= sck; load <= 0;
+      sck_d <= sck; load <= 0; load2 <= load;
       if (csn) begin bitn<=0; stage<=0; so<=0; end
       else begin
         if (rise) begin sh<=rxb; bitn<=bitn+3'd1; end
@@ -45,7 +45,7 @@ module tt_um_mateobrancoliw_zoneseq64 (
           2'd1: begin addr<=rxb; stage<=2'd2; load<=1; end
           default: begin addr<=addr+8'd1; load<=1; end
         endcase
-        if (load) so <= rdata;
+        if (load2) so <= rdata;
         else if (fall && bitn!=0) so <= {so[6:0],1'b0};
       end
     end

@@ -112,8 +112,15 @@ module photon (
   assign special = {2'b00,busy,d,sck};
 
   // ---- host reads ----
+  // zone totals are read in two clocks: first one of 16 zones in each quarter, then the quarter.
+  // In one clock this was the slowest path on the chip (it crosses the whole layout).
+  reg [7:0] zq [0:3]; integer jz;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) for (jz=0; jz<4; jz=jz+1) zq[jz] <= 8'd0;
+    else for (jz=0; jz<4; jz=jz+1)
+      zq[jz] <= !val[{jz[1:0],addr[4:1]}] ? 8'd0 : addr[0] ? cnt[{jz[1:0],addr[4:1]}][15:8] : cnt[{jz[1:0],addr[4:1]}][7:0];
   always @* begin
-    if (!tagsp) rd = val[addr[6:1]] ? (addr[0] ? cnt[addr[6:1]][15:8] : cnt[addr[6:1]][7:0]) : 8'd0;
+    if (!tagsp) rd = zq[addr[6:5]];
     else case (addr[3:0])
       4'd0: rd = {na,1'b0,fa[16:11]}; 4'd1: rd = {5'd0,fa[10:8]}; 4'd2: rd = fa[7:0];
       4'd4: rd = {nb,1'b0,fb[16:11]}; 4'd5: rd = {5'd0,fb[10:8]}; 4'd6: rd = fb[7:0];
