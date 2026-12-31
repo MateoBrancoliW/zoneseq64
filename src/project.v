@@ -55,7 +55,7 @@ module tt_um_mateobrancoliw_zoneseq64 (
       if (addr[4]) begin if (!addr[0]) run <= rxb[3:0]; end else pad[addr[3:0]] <= rxb;
     end
 
-  wire [3:0] pd [0:3]; wire [3:0] eo [0:3];
+  wire [3:0] pa [0:3]; wire [3:0] pb [0:3]; wire [3:0] eo [0:3];
   wire [31:0] fset, fclr; wire [7:0] rx_h [0:3]; wire [7:0] st [0:3];
   wire [7:0] fs = fset[7:0]|fset[15:8]|fset[23:16]|fset[31:24];
   wire [7:0] fc = fclr[7:0]|fclr[15:8]|fclr[23:16]|fclr[31:24];
@@ -108,7 +108,7 @@ module tt_um_mateobrancoliw_zoneseq64 (
     wire [5:0] pc;
     engine u (.clk(clk),.rst_n(rst_n),.run(run[g]),.in0(s2[insel[3:0]]),.in1(s2[insel[7:4]]),
       .sync(sync),.flags(flags),.flag_set(fset[8*g+:8]),.flag_clr(fclr[8*g+:8]),
-      .pin_ddr(pd[g]),.oe(eo[g]),.init_pin(init[3:0]),.init_oe(init[7:4]),.p0(p0),.p1(p1),
+      .pin_a(pa[g]),.pin_b(pb[g]),.oe(eo[g]),.init_pin(init[3:0]),.init_oe(init[7:4]),.p0(p0),.p1(p1),
       .wrap_top(wt),.wrap_bot(wb),.pc_o(pc),.ir(imem[pc[AW-1:0]]),.tx_data(tf[tr[1:0]]),.tx_ne(tx_ne),.rx_full(rx_full),
       .tx_pop(tx_pop),.rx_data(rxd),.rx_push(rx_push),.halted_o(hlt),.zop(zop[4*g+:4]),.zop_v(zop_v[g]),.zval(zval[6*g+:6]),
       .wcount(wcount),.trim(trim));
@@ -123,16 +123,39 @@ module tt_um_mateobrancoliw_zoneseq64 (
   endcase
 
   // ---- pad crossbar: cfg = {special, invert, open_drain, enable, engine[1:0], pin[1:0]} ----
+  // The crossbar sits before the pad flops, so only one XOR separates the last
+  // flop from the pad. That leaves the falling-edge path enough time, and costs
+  // one clock of latency that is the same for every pin.
   wire [15:0] v, o;
   generate for (g=0; g<16; g=g+1) begin : pads
-    // special = zone shift-register lines from the photon unit, always driven
-    wire raw = (pad[g][7] ? special[pad[g][2:0]] : pd[pad[g][3:2]][pad[g][1:0]]) ^ pad[g][6];
-    wire od  = pad[g][5];
-    assign v[g] = pad[g][4] & ~od & raw;
-    assign o[g] = pad[g][4] & (od ? ~raw : pad[g][7] | eo[pad[g][3:2]][pad[g][1:0]]);
+    wire [7:0] cf = pad[g];
+    wire en = cf[4], od = cf[5], iv = cf[6], sx = cf[7];
+    wire ra = (sx ? special[cf[2:0]] : pa[cf[3:2]][cf[1:0]]) ^ iv;
+    wire rb = (sx ? special[cf[2:0]] : pb[cf[3:2]][cf[1:0]]) ^ iv;
+    if (g==0) begin : none
+      assign v[g] = 1'b0; assign o[g] = 1'b0;
+    end else begin : used
+      ddr_out uv (.clk(clk),.rst_n(rst_n),.a(en & ~od & ra),.b(en & ~od & rb),.q(v[g]));
+      if (g<8) begin : fixed
+        assign o[g] = 1'b0;
+      end else begin : bidir
+        wire dr = sx | eo[cf[3:2]][cf[1:0]];
+        ddr_out uo (.clk(clk),.rst_n(rst_n),.a(en & (od ? ~ra : dr)),.b(en & (od ? ~rb : dr)),.q(o[g]));
+      end
+    end
   end endgenerate
   assign uo_out  = {v[7:1], so[7]};   // uo[0] is SPI MISO
   assign uio_out = v[15:8];
   assign uio_oe  = o[15:8];
   wire _unused = &{ena, o[7:0], v[0], cmd[3:2], 1'b0};
+endmodule
+
+/* Both-edge output. a is shown in the first half of the clock, b in the second.
+ * q = p ^ n and only one of the two flops changes per edge, so q never glitches. */
+module ddr_out (input wire clk, rst_n, a, b, output wire q);
+  reg p, n, bq;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin p <= 0; bq <= 0; end else begin p <= a ^ n; bq <= b; end
+  always @(negedge clk or negedge rst_n) if (!rst_n) n <= 0; else n <= bq ^ p;
+  assign q = p ^ n;
 endmodule

@@ -9,7 +9,7 @@ module engine (
     input  wire        in0, in1, sync,
     input  wire [7:0]  flags,
     output reg  [7:0]  flag_set, flag_clr,
-    output wire [3:0]  pin_ddr,
+    output wire [3:0]  pin_a, pin_b,      // first and second half-clock values
     output reg  [3:0]  oe,
     input  wire [3:0]  init_pin, init_oe,
     input  wire [15:0] p0, p1,
@@ -158,13 +158,12 @@ module engine (
       end
     end
 
-  // ---- double-data-rate output -------------------------------------------
-  // First half of the next clock shows the old value when phase=1, the second
-  // half always shows the new one. out = p ^ n: only one flop toggles per edge,
-  // so the pad never glitches.
-  reg [3:0] p, n;
-  wire [3:0] first = phase ? pin : pin_n;
-  always @(posedge clk or negedge rst_n) if (!rst_n) p <= 0; else p <= first ^ n;
-  always @(negedge clk or negedge rst_n) if (!rst_n) n <= 0; else n <= pin ^ p;
-  assign pin_ddr = p ^ n;
+  // ---- output values for the two halves of the next clock ----
+  // The first half shows the old value when phase=1; the second half always
+  // shows the new one. The pad stage in project.v turns these into edges.
+  reg [3:0] first;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) first <= 0; else first <= phase ? pin : pin_n;
+  assign pin_a = first;
+  assign pin_b = pin;
 endmodule

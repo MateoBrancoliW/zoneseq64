@@ -18,6 +18,15 @@ jobs:
         with:
           pdk: ihp-sg13cmos5l # or ihp-sg13g2
 
+      - name: Timing and area summary
+        if: always()
+        run: |
+          cd runs/wokwi || exit 0
+          grep -E 'design__instance__(utilization|area|count)|timing__(setup|hold)__(ws|tns|wns)|timing__setup_vio|drc_error|lvs__|antenna|power__total' final/metrics.csv || true
+          for d in *-openroad-stapostpnr/nom_slow*; do
+            ls "$d"; head -c 12000 "$d/max.rpt" || true
+          done
+
   precheck:
     needs: gds
     runs-on: ubuntu-26.04

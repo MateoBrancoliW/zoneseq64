@@ -17,3 +17,4 @@ sim/results.xml
 sim/*.json
 tools/__pycache__/
 .venv/
+test/stdcell_patched.v
