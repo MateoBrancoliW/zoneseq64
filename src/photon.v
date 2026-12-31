@@ -62,9 +62,9 @@ module photon (
   // ---- 64 totals; a valid bit per zone makes clearing instant ----
   reg [15:0] cnt [0:63]; reg [63:0] val;
   wire [15:0] cur = val[gz] ? cnt[gz] : 16'd0;
-  integer j;
+  integer jc, jt, jp;
   always @(posedge clk or negedge rst_n)
-    if (!rst_n) for (j=0;j<64;j=j+1) cnt[j] <= 16'd0;
+    if (!rst_n) for (jc=0;jc<64;jc=jc+1) cnt[jc] <= 16'd0;
     else if (hits!=0) cnt[gz] <= cur + {13'd0,hits};
   always @(posedge clk or negedge rst_n)
     if (!rst_n) val<=0; else if (clr) val<=0; else if (hits!=0) val[gz]<=1'b1;
@@ -79,14 +79,14 @@ module photon (
   // ---- per-zone timing trim, signed ticks ----
   reg [7:0] tm [0:63];
   always @(posedge clk or negedge rst_n)
-    if (!rst_n) for (j=0;j<64;j=j+1) tm[j] <= 8'd0;
+    if (!rst_n) for (jt=0;jt<64;jt=jt+1) tm[jt] <= 8'd0;
     else if (wr_trim) tm[addr[5:0]] <= din;
   assign trim = tm[z];
 
   // ---- zone select loader: 4 lanes of 16 bits ----
   reg [7:0] pat [0:31];
   always @(posedge clk or negedge rst_n)
-    if (!rst_n) for (j=0;j<32;j=j+1) pat[j] <= 8'd0;
+    if (!rst_n) for (jp=0;jp<32;jp=jp+1) pat[jp] <= 8'd0;
     else if (wr_pat) pat[addr[4:0]] <= din;
   reg busy, hot, sck; reg [1:0] ps; reg [3:0] k; reg [5:0] zl; reg [3:0] d; reg d_ok;
   wire start = o[3] | (|o[7:4]);
@@ -130,9 +130,9 @@ module tagfifo (
   reg [16:0] m [0:7]; reg [3:0] w, r;
   assign ne = w!=r; assign dout = ne ? m[r[2:0]] : 17'd0;
   wire full = (w-r)==4'd8;
-  integer j;
+  integer jq;
   always @(posedge clk or negedge rst_n)
-    if (!rst_n) for (j=0;j<8;j=j+1) m[j] <= 17'd0;
+    if (!rst_n) for (jq=0;jq<8;jq=jq+1) m[jq] <= 17'd0;
     else if (push && !full) m[w[2:0]] <= din;
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin w<=0; r<=0; ovf<=0; end

@@ -81,9 +81,9 @@ module tt_um_mateobrancoliw_zoneseq64 (
     wire sel = wr && es==g;
     // Every flop has a reset: the library has no plain flop, so a memory bit without
     // one costs an extra tie cell, about 4% of the slot in all.
-    integer j;
+    integer jm, jf;   // one per block: a shared loop variable counts as two drivers
     always @(posedge clk or negedge rst_n)
-    if (!rst_n) for (j=0;j<(1<<AW);j=j+1) imem[j] <= 16'd0;
+    if (!rst_n) for (jm=0;jm<(1<<AW);jm=jm+1) imem[jm] <= 16'd0;
     else if (sel && sp==3'd0) begin
       if (addr[0]) imem[addr[AW:1]][15:8] <= rxb; else imem[addr[AW:1]][7:0] <= rxb;
     end
@@ -100,7 +100,7 @@ module tt_um_mateobrancoliw_zoneseq64 (
     wire twr = sel && sp==3'd1 && !tx_full;
     wire rpop = rd_first && sp==3'd1 && es==g && rx_ne;
     always @(posedge clk or negedge rst_n)
-    if (!rst_n) for (j=0;j<4;j=j+1) begin tf[j] <= 8'd0; rf[j] <= 8'd0; end
+    if (!rst_n) for (jf=0;jf<4;jf=jf+1) begin tf[jf] <= 8'd0; rf[jf] <= 8'd0; end
     else begin
       if (twr) tf[tw[1:0]] <= rxb;
       if (rx_push && !rx_full) rf[rw_[1:0]] <= rxd;
