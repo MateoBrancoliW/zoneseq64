@@ -23,6 +23,14 @@
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
 
+  "//": "Setup slack margin - the pre-route estimate was about 0.5 ns too optimistic on the output pins",
+  "//": "(slow corner, first two layouts), so aim for 1 ns spare instead of the default 0.05.",
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 1.0,
+
+  "//": "More antenna repair passes than the default 3: the 64-instruction layout ended with 2 nets left.",
+  "GRT_ANTENNA_REPAIR_ITERS": 8,
+  "DRT_ANTENNA_REPAIR_ITERS": 8,
+
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
