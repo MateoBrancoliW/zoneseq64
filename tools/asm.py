@@ -7,7 +7,7 @@ MISC={'PULL':0,'PUSH':1,'PUSHB':0x11,'DLYX':2,'DLYY':3,'FLAG':4,'LDPX':0x50,'LDP
       # photon and zone unit
       'GATE0':0xD0,'GATE1':0xD1,'ZINC':0xD2,'ZSEL':0xD3,'ZPAT':0xD4,'ZCLR':0xD8,
       'TRIMX':0xD9,'LDXC':0xDA,'LDXOVER':0xDB,'ZSET':0xDC}
-def assemble(src):
+def assemble(src, limit=32):           # limit: instructions per engine, 2**AW in src/project.v
     lines=[];labels={};wrap=[63,0]
     for raw in src.splitlines():
         s=raw.split(';')[0].strip()
@@ -15,7 +15,7 @@ def assemble(src):
         if s=='.wrap_target': wrap[1]=len(lines)
         elif s=='.wrap': wrap[0]=len(lines)-1
         elif s: lines.append(s)
-    if len(lines)>64: raise ValueError(f'{len(lines)} instructions, max 64')
+    if len(lines)>limit: raise ValueError(f'{len(lines)} instructions, max {limit}')
     n=lambda t:int(t,0)
     out=[]
     for s in lines:

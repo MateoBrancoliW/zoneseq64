@@ -1,0 +1,72 @@
+[dumpfile] "isa.fst"
+[timestart] 0
+[size] 1700 900
+[pos] -1 -1
+*-19.500000 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 0
+[signals_width] 260
+[sst_expanded] 0
+@200
+-Which test
+@820
+isa_tb.test_name[319:0]
+@820
+isa_tb.instruction[191:0]
+@24
+isa_tb.errors[15:0]
+@200
+-Engine 1
+@28
+isa_tb.clk
+@24
+isa_tb.dut.e[0].u.pc[5:0]
+@22
+isa_tb.dut.e[0].u.ir[15:0]
+@28
+isa_tb.dut.e[0].u.go
+@28
+isa_tb.dut.e[0].u.stall
+@28
+isa_tb.dut.e[0].u.phase
+@24
+isa_tb.dut.e[0].u.dcnt[15:0]
+@28
+isa_tb.dut.e[0].u.halted
+@200
+-Registers
+@24
+isa_tb.dut.e[0].u.x[15:0]
+@24
+isa_tb.dut.e[0].u.y[15:0]
+@28
+isa_tb.dut.e[0].u.osr[7:0]
+@24
+isa_tb.dut.e[0].u.obits[3:0]
+@28
+isa_tb.dut.e[0].u.isr[7:0]
+@24
+isa_tb.dut.e[0].u.ibits[3:0]
+@28
+isa_tb.dut.e[0].u.pin[3:0]
+@28
+isa_tb.dut.e[0].u.oe[3:0]
+@200
+-Chip pins
+@28
+isa_tb.uo_out[7:0]
+@28
+isa_tb.ui_in[7:0]
+@22
+isa_tb.dut.flags[7:0]
+@200
+-Photons and zones
+@28
+isa_tb.dut.ph.gate
+@24
+isa_tb.dut.ph.z[5:0]
+@24
+isa_tb.dut.ph.wcount[7:0]
+@28
+isa_tb.dut.ph.sck
+@28
+isa_tb.dut.ph.d[3:0]
