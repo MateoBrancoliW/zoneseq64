@@ -42,10 +42,6 @@ module engine (
   assign rx_data = isr;
   assign halted_o = halted;
 
-  assign zop = imm[3:0];
-  assign zop_v = go && op==MISC && fn==4'd13;
-  assign zval = x[5:0];
-
   // ---- decode ------------------------------------------------------------
   wire wsrc = (imm[6:5]==2'd0) ? in0 : (imm[6:5]==2'd1) ? in1 :
               (imm[6:5]==2'd2) ? flags[imm[2:0]] : sync;
@@ -54,6 +50,9 @@ module engine (
   wire stall     = (op==WAIT && !wait_ok) || (is_pull && !tx_ne) ||
                    (op==MISC && fn==4'd1 && imm[0] && rx_full);  // PUSHB blocks
   wire go        = run && !halted && (dcnt==0) && !stall;
+  assign zop = imm[3:0];
+  assign zop_v = go && op==MISC && fn==4'd13;
+  assign zval = x[5:0];
   wire is_dlyx   = (op==MISC) && (fn==4'd2);
   wire is_dlyy   = (op==MISC) && (fn==4'd3);
   wire [15:0] ticks = (op==LD) ? 16'd0 : is_dlyx ? x : is_dlyy ? y : {11'd0,dly};
