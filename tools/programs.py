@@ -29,14 +29,29 @@ bit:    LDPX
         PUSH
         .wrap
 """
-SPI_M0 = """            ; pin0 SCK, pin1 MOSI, pin2 CSn, IN0 MISO. 7.5 MHz SCK
+SPI_M0 = """            ; pin0 SCK, pin1 MOSI, pin2 CSn, IN0 MISO. 7.5 MHz SCK. Invert the SCK pad for mode 2
 start:  PULL
         SET 4 0 +6
 bit:    OUT 1 MSB SIDE0=0 +6
-        IN 0 MSB SIDE0=1 +4
+        SET 1 1 +2
+        IN 0 MSB          ; sampled as late as possible: MISO may arrive up to 45 ns after SCK falls
         JMP OBITS bit
         SET 1 0
-        PUSH
+        PUSHB
+        JMP TXNE next
+        SET 4 4 +10
+        JMP start
+next:   PULL
+        JMP bit
+"""
+SPI_M1 = """            ; the same with data changing on the first edge. Invert the SCK pad for mode 3
+start:  PULL
+        SET 4 0 +6
+bit:    OUT 1 MSB SIDE0=1 +6
+        SET 1 0 +2
+        IN 0 MSB
+        JMP OBITS bit
+        PUSHB
         JMP TXNE next
         SET 4 4 +10
         JMP start
@@ -72,6 +87,66 @@ byte:   OUT 0 MSB +31
         JMP start
 more:   PULL
         JMP byte
+"""
+I2C = """               ; read and write, repeated START, clock stretching. pin0 SDA, pin1 SCL (open-drain), IN0 SDA, IN1 SCL
+        LDPY              ; P0 = half bit in ticks: 125 for 400 kHz, 575 for 100 kHz
+        .wrap_target      ; two bytes in: data (0xFF to read), then how to end, see I2C_MORE below
+        PULL +31          ; two bytes out: data, then the ACK in bit 7
+        SET 1 0           ; START if SCL is high, otherwise nothing to see
+        DLYY
+        SET 2 0 +31
+bit:    OUT 0 MSB
+        DLYY
+        SET 2 2
+        WAIT 1 IN1        ; a slow device may hold SCL low
+        DLYY
+        IN 0 MSB
+        SET 2 0 +31
+        JMP OBITS bit
+        PUSHB
+        PULL
+        OUT 0             ; ACK slot
+        DLYY
+        SET 2 2
+        WAIT 1 IN1
+        DLYY
+        IN 0
+        SET 2 0 +31
+        PUSHB
+        OUT 0
+        DLYY
+        OUT 1
+        DLYY
+        OUT 0
+        DLYY
+        .wrap
+"""
+# second byte: {.., SDA, SCL, SDA, ack level}. ack level 1 when writing and on the last byte of a read
+I2C_MORE, I2C_ACK, I2C_RESTART, I2C_STOP = 0x01, 0x00, 0x0F, 0x0D
+JTAG = """              ; pin0 TCK, pin1 TMS, pin2 TDI, IN0 TDO. 5.5 MHz. Each byte: four pairs {TDI,TMS}, lowest first
+        .wrap_target      ; one byte of TDO comes back for every two bytes in
+        PULL
+bit:    OUT 1 SIDE0=0
+        OUT 2 +6
+        SET 1 1 +4
+        IN 0
+        JMP IBITS more
+        PUSHB
+more:   JMP OBITS bit
+        .wrap
+"""
+SWD = """               ; pin0 SWDIO (open-drain pad with pull-up), pin1 SWCLK, IN0 SWDIO. Send 0xFF to read
+        LDPY              ; P0 = half bit in ticks: 54 for 1 MHz
+        .wrap_target
+        PULL
+bit:    OUT 0 SIDE1=0
+        DLYY
+        SET 2 2
+        IN 0              ; still sees the level from before this rising edge
+        DLYY
+        JMP OBITS bit
+        PUSHB
+        .wrap
 """
 MANCHESTER_10M = """   ; 10BASE-T line code: 12 ticks per bit, LSB first, no gap between bytes
         .wrap_target

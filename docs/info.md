@@ -47,11 +47,29 @@ Byte 0 is `{write, space[2:0], 00, engine[1:0]}`, byte 1 is the address, then da
 
 ## How to test
 
-`cd test && make`. Example programs are in `tools/programs.py`: UART, SPI master, I2C write, 10 Mbit/s Manchester, and a three-engine pulsed ODNMR sequence.
+`cd test && make`. Example programs are in `tools/programs.py`. None of them needs special hardware on the chip, only a different program.
+
+| Protocol | Program | Tested against |
+|---|---|---|
+| UART | `UART_TX`, `UART_RX` | Loopback at 921,600 baud |
+| SPI modes 0 to 3, 7.5 MHz | `SPI_M0`, `SPI_M1`. Invert the clock pad for modes 2 and 3 | A device that answers 1 ns and 45 ns after the clock edge |
+| I2C controller, 100 and 400 kHz | `I2C`: read, write, repeated START, clock stretching | A 256-byte memory that checks seven bus timing limits |
+| JTAG, 5.5 MHz | `JTAG` | A full TAP state machine: IDCODE, instruction load, BYPASS |
+| SWD, 1 MHz | `SWD` | A debug port: switch from JTAG, DPIDR, register write and read back |
+| Manchester at 10 Mbit/s, send only | `MANCHESTER_10M` | Edge times and bit values |
+| Pulsed ODNMR | `ODNMR_LASER`, `ODNMR_MW`, `ODNMR_COUNT` | Three engines, gap growing by one tick per shot |
+
+`four_protocols_at_once` runs UART, SPI, I2C and JTAG together, one per engine.
+
+### Host bytes for I2C, JTAG and SWD
+
+- **I2C:** send two bytes per bus byte. First the data (0xFF to read), then what follows: `I2C_MORE` (0x01) after a write, `I2C_ACK` (0x00) to keep reading, `I2C_RESTART` (0x0F) or `I2C_STOP` (0x0D). Two bytes come back: the data, then the ACK level in bit 7.
+- **JTAG:** each byte holds four clocks as `{TDI,TMS}` pairs, lowest pair first. One byte of TDO comes back for every two sent.
+- **SWD:** bits go out lowest first. Send ones while the target is talking. The data pad is open-drain, so the two sides can never fight.
 
 ## External hardware
 
-None for the digital protocols. Manchester output needs a transceiver to reach real 10BASE-T. The ODNMR demo needs a laser driver, a microwave switch and a photon counter.
+I2C and SWD need pull-up resistors on their open-drain pins. Manchester output needs a transceiver to reach real 10BASE-T. The ODNMR demo needs a laser driver, a microwave switch and a photon counter.
 
 ## Known limits
 
