@@ -9,4 +9,4 @@ Entry in progress for the Jane Street / Tiny Tapeout protocol emulator competiti
 
 Shown working: UART, SPI modes 0 to 3, I2C read and write with clock stretching, JTAG, SWD, 10 Mbit/s Manchester output and pulsed ODNMR, all as programs on the same chip. Four run at once.
 
-Status: all 15 tests pass on the RTL. The ten older ones also pass on the routed gates (zero-delay); the five protocol tests run there next. This branch (32-instruction programs) passes Tiny Tapeout's layout and precheck, with 1.55 ns of setup spare in the slowest corner at 60 MHz, 0.08 ns of hold spare in the fastest, and no DRC, LVS or antenna errors.
+Status: all 15 tests pass on the RTL and on the routed gates (zero-delay). This branch (32-instruction programs) passes Tiny Tapeout's layout and precheck at 60 MHz, with 0.35 ns of setup spare in the slowest corner, 0.10 ns of hold spare in the fastest, and no DRC, LVS or antenna errors.
